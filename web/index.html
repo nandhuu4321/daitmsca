@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOC Anomaly Detection — Command Center</title>
+    <meta name="description" content="SOC Anomaly Detection System — Network Threat Detection using CLAD, Deep SVDD, MSCA and Association Rule Mining.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- ========== LOADING OVERLAY ========== -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+        <div class="loader-container">
+            <div class="cyber-loader">
+                <div class="ring"></div>
+                <div class="ring"></div>
+                <div class="ring"></div>
+                <span class="loader-icon">🛡️</span>
+            </div>
+            <p class="loader-text" id="loader-text">Initializing...</p>
+        </div>
+    </div>
+
+    <!-- ========== TOAST NOTIFICATIONS ========== -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- ========== LOGIN PAGE ========== -->
+    <section id="page-login" class="page active">
+        <div class="auth-bg">
+            <div class="auth-particles" id="auth-particles"></div>
+            <div class="auth-wrapper">
+                <div class="auth-card glass-card">
+                    <div class="auth-logo">
+                        <div class="shield-icon">🛡️</div>
+                        <h1>SOC COMMAND CENTER</h1>
+                        <p class="auth-subtitle">Network Threat Detection & Analysis</p>
+                    </div>
+                    <div id="login-form-area">
+                        <div class="form-group">
+                            <label for="login-username">Username</label>
+                            <div class="input-wrapper">
+                                <span class="input-icon">👤</span>
+                                <input type="text" id="login-username" placeholder="Enter username" autocomplete="username">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="login-password">Password</label>
+                            <div class="input-wrapper">
+                                <span class="input-icon">🔒</span>
+                                <input type="password" id="login-password" placeholder="Enter password" autocomplete="current-password">
+                            </div>
+                        </div>
+                        <button id="btn-login" class="btn btn-primary btn-full" onclick="handleLogin()">
+                            <span>Access System</span>
+                            <span class="btn-arrow">→</span>
+                        </button>
+                        <div class="auth-divider"><span>OR</span></div>
+                        <button class="btn btn-outline btn-full" onclick="showPage('page-signup')">
+                            <span>Create Account</span>
+                        </button>
+                    </div>
+                </div>
+                <p class="auth-footer">Powered by CLAD + Deep SVDD + MSCA</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========== SIGNUP PAGE ========== -->
+    <section id="page-signup" class="page">
+        <div class="auth-bg">
+            <div class="auth-wrapper">
+                <div class="auth-card glass-card">
+                    <div class="auth-logo">
+                        <div class="shield-icon">📝</div>
+                        <h1>CREATE ACCOUNT</h1>
+                        <p class="auth-subtitle">Join the SOC Command Center</p>
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-username">Username</label>
+                        <div class="input-wrapper">
+                            <span class="input-icon">👤</span>
+                            <input type="text" id="signup-username" placeholder="Choose a username" autocomplete="username">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-password">Password</label>
+                        <div class="input-wrapper">
+                            <span class="input-icon">🔒</span>
+                            <input type="password" id="signup-password" placeholder="Choose a password" autocomplete="new-password">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-confirm">Confirm Password</label>
+                        <div class="input-wrapper">
+                            <span class="input-icon">🔒</span>
+                            <input type="password" id="signup-confirm" placeholder="Confirm password">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="signup-role">Account Type</label>
+                        <div class="input-wrapper">
+                            <span class="input-icon">🎭</span>
+                            <select id="signup-role">
+                                <option value="analyst">Analyst</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-full" onclick="handleSignup()">
+                        <span>Create Account</span>
+                        <span class="btn-arrow">→</span>
+                    </button>
+                    <button class="btn btn-ghost btn-full" onclick="showPage('page-login')" style="margin-top:0.5rem">
+                        ← Back to Login
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========== MAIN APP (after login) ========== -->
+    <section id="page-app" class="page">
+        <!-- TOP NAV -->
+        <nav class="topnav glass-nav">
+            <div class="nav-brand">
+                <span class="nav-shield">🛡️</span>
+                <span class="nav-title">SOC Command Center</span>
+            </div>
+            <div class="nav-steps" id="nav-steps">
+                <div class="nav-step active" data-step="upload" onclick="navigateTo('upload')">
+                    <span class="step-num">1</span><span class="step-label">Upload</span>
+                </div>
+                <div class="nav-step-line"></div>
+                <div class="nav-step" data-step="config" onclick="navigateTo('config')">
+                    <span class="step-num">2</span><span class="step-label">Configure</span>
+                </div>
+                <div class="nav-step-line"></div>
+                <div class="nav-step" data-step="training" onclick="navigateTo('training')">
+                    <span class="step-num">3</span><span class="step-label">Train</span>
+                </div>
+                <div class="nav-step-line"></div>
+                <div class="nav-step" data-step="dashboard" onclick="navigateTo('dashboard')">
+                    <span class="step-num">4</span><span class="step-label">Dashboard</span>
+                </div>
+            </div>
+            <div class="nav-user">
+                <span id="nav-username" class="nav-user-name">User</span>
+                <button class="btn btn-ghost btn-sm" onclick="handleLogout()">🚪 Logout</button>
+            </div>
+        </nav>
+
+        <!-- SIDEBAR (for dashboard pages) -->
+        <aside id="sidebar" class="sidebar glass-sidebar hidden">
+            <div class="sidebar-section">
+                <h3>Navigation</h3>
+                <button class="sidebar-btn active" data-page="dashboard" onclick="navigateTo('dashboard')">🏠 Dashboard</button>
+                <button class="sidebar-btn" data-page="analytics" onclick="navigateTo('analytics')">📊 Analytics</button>
+                <button class="sidebar-btn" data-page="threat_intel" onclick="navigateTo('threat_intel')">🧠 Threat Intel</button>
+            </div>
+            <div class="sidebar-section">
+                <h3>Session Info</h3>
+                <p class="sidebar-info">User: <strong id="sidebar-user">-</strong></p>
+                <p class="sidebar-info">Role: <strong id="sidebar-role">-</strong></p>
+            </div>
+            <div class="sidebar-section" id="sidebar-model-info" style="display:none">
+                <h3>Model Info</h3>
+                <p class="sidebar-info">Samples: <strong id="sidebar-samples">-</strong></p>
+                <p class="sidebar-info">Threshold: <strong id="sidebar-threshold">-</strong></p>
+            </div>
+            <div class="sidebar-bottom">
+                <button class="btn btn-outline btn-full btn-sm" onclick="handleLogout()">🚪 Logout</button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <main id="main-content" class="main-content">
+
+            <!-- UPLOAD PAGE -->
+            <div id="view-upload" class="view active">
+                <div class="page-header">
+                    <h1>📤 Data Upload</h1>
+                    <p>Upload your CICIDS2017 network traffic CSV file for anomaly detection analysis</p>
+                </div>
+                <div class="upload-zone" id="upload-zone">
+                    <div class="upload-icon">📁</div>
+                    <h3>Drop CSV File Here</h3>
+                    <p>or click to browse</p>
+                    <input type="file" id="file-input" accept=".csv" style="display:none">
+                    <button class="btn btn-primary" onclick="document.getElementById('file-input').click()">Choose File</button>
+                </div>
+                <div id="upload-preview" class="upload-preview hidden">
+                    <div class="data-stats glass-card">
+                        <div class="stat-grid">
+                            <div class="stat-item">
+                                <span class="stat-value" id="stat-rows">-</span>
+                                <span class="stat-label">Rows</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-value" id="stat-cols">-</span>
+                                <span class="stat-label">Columns</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-value" id="stat-attacks">-</span>
+                                <span class="stat-label">Attack Types</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-value" id="stat-benign">-</span>
+                                <span class="stat-label">Benign %</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-container glass-card">
+                        <h3>🔍 Data Preview</h3>
+                        <div class="table-scroll">
+                            <table id="preview-table"><thead></thead><tbody></tbody></table>
+                        </div>
+                    </div>
+                    <div class="label-dist glass-card">
+                        <h3>Label Distribution</h3>
+                        <div id="label-chart"></div>
+                    </div>
+                    <div class="center-actions">
+                        <button class="btn btn-primary btn-lg" onclick="proceedToConfig()">
+                            🚀 Proceed to Training Configuration
+                            <span class="btn-arrow">→</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CONFIG PAGE -->
+            <div id="view-config" class="view">
+                <div class="page-header">
+                    <h1>⚙️ Training Configuration</h1>
+                    <p>Configure the anomaly detection model parameters</p>
+                </div>
+                <div class="config-info glass-card">
+                    <span>📊 Dataset: <strong id="config-samples">-</strong> samples | <strong id="config-features">-</strong> features</span>
+                </div>
+                <form id="config-form" class="config-grid" onsubmit="return false;">
+                    <!-- MSCA Configuration -->
+                    <div class="config-section glass-card">
+                        <h3>🔧 MSCA Configuration</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label><input type="checkbox" id="cfg-use-msca" checked> Enable Multi-Sketch Projection</label>
+                            </div>
+                        </div>
+                        <div class="form-row" id="msca-params">
+                            <div class="form-group">
+                                <label for="cfg-n-sketches">Number of Sketches</label>
+                                <input type="range" id="cfg-n-sketches" min="2" max="10" value="5" oninput="this.nextElementSibling.textContent=this.value">
+                                <span class="range-value">5</span>
+                            </div>
+                            <div class="form-group">
+                                <label for="cfg-sketch-dim">Sketch Dimension</label>
+                                <input type="range" id="cfg-sketch-dim" min="16" max="64" step="8" value="32" oninput="this.nextElementSibling.textContent=this.value">
+                                <span class="range-value">32</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Model Architecture -->
+                    <div class="config-section glass-card">
+                        <h3>🧠 Model Architecture</h3>
+                        <div class="form-row triple">
+                            <div class="form-group">
+                                <label for="cfg-latent-dim">Latent Dimension</label>
+                                <input type="range" id="cfg-latent-dim" min="16" max="128" step="8" value="32" oninput="this.nextElementSibling.textContent=this.value">
+                                <span class="range-value">32</span>
+                            </div>
+                            <div class="form-group">
+                                <label for="cfg-hidden-dims">Hidden Layers</label>
+                                <input type="text" id="cfg-hidden-dims" value="128,64" class="input-field">
+                            </div>
+                            <div class="form-group">
+                                <label for="cfg-dropout">Dropout Rate</label>
+                                <input type="range" id="cfg-dropout" min="0" max="0.5" step="0.05" value="0.1" oninput="this.nextElementSibling.textContent=this.value">
+                                <span class="range-value">0.1</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Loss Config -->
+                    <div class="config-section glass-card">
+                        <h3>⚖️ Loss Configuration</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="cfg-alpha">CLAD vs SVDD Weight (α)</label>
+                                <input type="range" id="cfg-alpha" min="0" max="1" step="0.1" value="0.5" oninput="this.nextElementSibling.textContent=this.value">
+                                <span class="range-value">0.5</span>
+                            </div>
+                            <div class="form-group">
+                                <label for="cfg-nu">Outlier Fraction (ν)</label>
+                                <input type="range" id="cfg-nu" min="0.01" max="0.2" step="0.01" value="0.05" oninput="this.nextElementSibling.textContent=this.value">
+                                <span class="range-value">0.05</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Training Params -->
+                    <div class="config-section glass-card">
+                        <h3>📚 Training Parameters</h3>
+                        <div class="form-row triple">
+                            <div class="form-group">
+                                <label for="cfg-epochs">Training Epochs</label>
+                                <input type="range" id="cfg-epochs" min="10" max="200" step="10" value="50" oninput="this.nextElementSibling.textContent=this.value">
+                                <span class="range-value">50</span>
+                            </div>
+                            <div class="form-group">
+                                <label for="cfg-batch-size">Batch Size</label>
+                                <select id="cfg-batch-size" class="input-field">
+                                    <option value="128">128</option>
+                                    <option value="256" selected>256</option>
+                                    <option value="512">512</option>
+                                    <option value="1024">1024</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="cfg-lr">Learning Rate</label>
+                                <select id="cfg-lr" class="input-field">
+                                    <option value="0.0001">1e-4</option>
+                                    <option value="0.0005">5e-4</option>
+                                    <option value="0.001" selected>1e-3</option>
+                                    <option value="0.005">5e-3</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Detection -->
+                    <div class="config-section glass-card">
+                        <h3>🔍 Detection Parameters</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="cfg-contamination">Expected Contamination</label>
+                                <input type="range" id="cfg-contamination" min="0.01" max="0.2" step="0.01" value="0.05" oninput="this.nextElementSibling.textContent=this.value">
+                                <span class="range-value">0.05</span>
+                            </div>
+                            <div class="form-group">
+                                <label><input type="checkbox" id="cfg-enable-arm" checked> Enable Association Rule Mining</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="center-actions">
+                        <button class="btn btn-ghost" onclick="navigateTo('upload')">⬅️ Back to Upload</button>
+                        <button class="btn btn-primary btn-lg" onclick="startTraining()">
+                            🚀 Start Training
+                            <span class="btn-arrow">→</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- TRAINING PAGE -->
+            <div id="view-training" class="view">
+                <div class="page-header">
+                    <h1>🔄 Model Training</h1>
+                    <p>Training anomaly detection models on your data</p>
+                </div>
+                <div class="training-container">
+                    <div class="training-progress glass-card">
+                        <div class="progress-header">
+                            <h3 id="training-stage">Initializing...</h3>
+                            <span class="progress-pct" id="training-pct">0%</span>
+                        </div>
+                        <div class="progress-bar-track">
+                            <div class="progress-bar-fill" id="training-bar" style="width:0%"></div>
+                        </div>
+                        <div class="training-log" id="training-log"></div>
+                    </div>
+                    <div class="training-stats glass-card" id="training-stats-card" style="display:none">
+                        <h3>📊 Training Summary</h3>
+                        <div class="stat-grid" id="training-summary-stats"></div>
+                    </div>
+                    <div id="training-loss-chart" style="display:none"></div>
+                </div>
+            </div>
+
+            <!-- DASHBOARD PAGE -->
+            <div id="view-dashboard" class="view">
+                <div class="page-header">
+                    <h1>🛡️ SOC Command Center</h1>
+                    <p>Network Threat Detection & Analysis</p>
+                </div>
+                <!-- Metric Row -->
+                <div class="metrics-row" id="dashboard-metrics"></div>
+                <!-- Tabs -->
+                <div class="dashboard-tabs">
+                    <button class="tab-btn active" onclick="switchDashTab(this, 'dash-monitoring')">🚨 Real-time Monitoring</button>
+                    <button class="tab-btn" onclick="switchDashTab(this, 'dash-map')">🌍 Attack Map</button>
+                    <button class="tab-btn" onclick="switchDashTab(this, 'dash-timeline')">📈 Timeline</button>
+                </div>
+                <div id="dash-monitoring" class="dash-tab-content active">
+                    <div id="attack-alerts-container"></div>
+                </div>
+                <div id="dash-map" class="dash-tab-content">
+                    <div id="attack-map-chart" class="chart-container"></div>
+                </div>
+                <div id="dash-timeline" class="dash-tab-content">
+                    <div id="timeline-chart" class="chart-container"></div>
+                    <div id="topology-chart" class="chart-container"></div>
+                </div>
+            </div>
+
+            <!-- ANALYTICS PAGE -->
+            <div id="view-analytics" class="view">
+                <div class="page-header">
+                    <h1>📊 Advanced Analytics & Forensics</h1>
+                    <p>Model performance metrics and data exploration</p>
+                </div>
+                <div class="analytics-grid">
+                    <div class="glass-card chart-container" id="loss-chart-container">
+                        <h3>Training Loss</h3>
+                        <div id="analytics-loss-chart"></div>
+                    </div>
+                    <div class="glass-card chart-container" id="cm-chart-container">
+                        <h3>Confusion Matrix</h3>
+                        <div id="confusion-matrix-chart"></div>
+                    </div>
+                    <div class="glass-card" id="metrics-container">
+                        <h3>Classification Metrics</h3>
+                        <div id="classification-metrics" class="metrics-list"></div>
+                    </div>
+                    <div class="glass-card chart-container">
+                        <h3>Anomaly Score Distribution</h3>
+                        <div id="score-dist-chart"></div>
+                    </div>
+                    <div class="glass-card chart-container">
+                        <h3>Attack Type Analysis</h3>
+                        <div id="attack-pie-chart"></div>
+                    </div>
+                    <div class="glass-card">
+                        <h3>📥 Export Data</h3>
+                        <div class="export-actions">
+                            <button class="btn btn-primary" onclick="exportCSV()">📥 Download Predictions CSV</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- THREAT INTEL PAGE -->
+            <div id="view-threat_intel" class="view">
+                <div class="page-header">
+                    <h1>🧠 Threat Intelligence</h1>
+                    <p>Discovered attack signatures and patterns</p>
+                </div>
+                <div id="threat-intel-content"></div>
+            </div>
+
+        </main>
+    </section>
+
+    <script src="js/auth.js"></script>
+    <script src="js/anomaly.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
